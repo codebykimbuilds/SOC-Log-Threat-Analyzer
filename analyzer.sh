@@ -217,6 +217,10 @@ a=ipaddress.ip_address(sys.argv[1])
 sys.exit(not (a.is_global and not a.is_multicast))
 ' "$ip" || return 1
 
+	    # API rate limiting
+            echo "[*] Waiting 16 seconds before API request..." >&2
+            sleep 16
+
             # Query VirusTotal
             response=$(
                 printf 'x-apikey: %s\n' "$VT_API_KEY" |
