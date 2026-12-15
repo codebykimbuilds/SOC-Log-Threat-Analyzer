@@ -282,6 +282,15 @@ fi
 # 7. RISK SCORING
 # ==========================================
 
+# Incident summary counters
+total_incidents=0
+critical_count=0
+high_count=0
+medium_count=0
+low_count=0
+compromise_count=0
+vt_unknown_count=0
+
 while IFS=$'\t' read -r ip peak total success; do
 
     # Log analysis score
@@ -357,6 +366,34 @@ else
     color=32
 fi
 
+    # Update incident counters
+    total_incidents=$((total_incidents + 1))
+
+    case "$risk" in
+        CRITICAL)
+            critical_count=$((critical_count + 1))
+            ;;
+        HIGH)
+            high_count=$((high_count + 1))
+            ;;
+        MEDIUM)
+            medium_count=$((medium_count + 1))
+            ;;
+        LOW)
+            low_count=$((low_count + 1))
+            ;;
+    esac
+
+    # Count possible account abuse
+    if (( success )); then
+        compromise_count=$((compromise_count + 1))
+    fi
+
+    # Count unavailable threat intelligence
+    if [[ "$vt_status" == unknown ]]; then
+        vt_unknown_count=$((vt_unknown_count + 1))
+    fi
+
     # Display results
     printf 'Success after failures: %s\n' "$success"
     printf 'VirusTotal status: %s\n' "$vt_status"
@@ -399,6 +436,39 @@ done < "$tmp/candidates.tsv"
 if [[ ! -s "$tmp/candidates.tsv" ]]; then
     echo "No IP reached threshold."
 fi
+
+# ==========================================
+# INCIDENT SUMMARY
+# ==========================================
+
+echo ""
+echo "===================================="
+echo "          INCIDENT SUMMARY"
+echo "===================================="
+
+printf 'Analyzed events:          %s\n' \
+    "$(wc -l < "$tmp/events.tsv")"
+
+printf 'Flagged IP addresses:     %s\n' "$total_incidents"
+printf 'Possible account abuse:   %s\n' "$compromise_count"
+
+echo "------------------------------------"
+
+if [[ -t 1 ]]; then
+    printf '\033[31mCRITICAL: %s\033[0m\n' "$critical_count"
+    printf '\033[38;5;208mHIGH:     %s\033[0m\n' "$high_count"
+    printf '\033[33mMEDIUM:   %s\033[0m\n' "$medium_count"
+    printf '\033[32mLOW:      %s\033[0m\n' "$low_count"
+else
+    printf 'CRITICAL: %s\n' "$critical_count"
+    printf 'HIGH:     %s\n' "$high_count"
+    printf 'MEDIUM:   %s\n' "$medium_count"
+    printf 'LOW:      %s\n' "$low_count"
+fi
+
+echo "------------------------------------"
+
+printf 'VirusTotal unavailable:   %s\n' "$vt_unknown_count"
 
 echo ""
 echo "===================================="
