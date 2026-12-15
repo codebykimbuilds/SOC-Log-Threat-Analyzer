@@ -1,0 +1,21 @@
+# Credentials
+.env
+.env.*
+secrets/
+*.key
+
+# Generated reports
+reports/
+*.csv
+*.txt
+
+# Authentication logs
+*.log
+
+# Allow synthetic test logs
+!data/auth.log
+
+# Editor files
+*.swp
+*.bak
+*~

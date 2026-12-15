@@ -1,0 +1,13 @@
+{
+    "T1110": {
+        "name": "Brute Force",
+        "tactic": "Credential Access"
+    },
+    "T1110.001": {
+        "name": "Password Guessing",
+        "tactic": "Credential Access"
+    },
+    "T1078": {
+        "name": "Valid Accounts"
+    }
+}
