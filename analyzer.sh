@@ -342,23 +342,33 @@ while IFS=$'\t' read -r ip peak total success; do
         fi
     fi
 
-    # Classify risk
-    if (( score >= 80 )); then
-        risk=CRITICAL
-    elif (( score >= 60 )); then
-        risk=HIGH
-    elif (( score >= 30 )); then
-        risk=MEDIUM
-    else
-        risk=LOW
-    fi
+# Classify risk
+if (( score >= 80 )); then
+    risk=CRITICAL
+    color=31
+elif (( score >= 60 )); then
+    risk=HIGH
+    color='38;5;208'
+elif (( score >= 30 )); then
+    risk=MEDIUM
+    color=33
+else
+    risk=LOW
+    color=32
+fi
 
     # Display results
     printf 'Success after failures: %s\n' "$success"
     printf 'VirusTotal status: %s\n' "$vt_status"
     printf 'Malicious detections: %s\n' "$malicious"
     printf 'Suspicious detections: %s\n' "$suspicious"
+    # Display risk with terminal colors
+if [[ -t 1 ]]; then
+    printf '\033[%smRisk: %s/100 - %s\033[0m\n' \
+        "$color" "$score" "$risk"
+else
     printf 'Risk: %s/100 - %s\n' "$score" "$risk"
+fi
 
     if [[ "$vt_status" == unknown ]]; then
         echo "Partial score: Threat intelligence unavailable."
