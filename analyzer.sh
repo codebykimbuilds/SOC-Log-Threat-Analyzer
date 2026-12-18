@@ -12,6 +12,58 @@ set -euo pipefail
 
 BASE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
+# ==========================================
+# HELP MENU
+# ==========================================
+
+show_help() {
+
+    cat <<'EOF'
+====================================
+     SOC LOG & THREAT ANALYZER
+====================================
+
+Usage:
+  ./analyzer.sh [log] [threshold] [minutes] [mode]
+
+Arguments:
+  log         Path to SSH log file
+  threshold   Minimum failed login attempts
+  minutes     Detection time window
+  mode        mock, offline or live
+
+Default values:
+  Log:        data/auth.log
+  Threshold:  10
+  Window:     5 minutes
+  Mode:       mock
+
+Analysis modes:
+  mock        Simulated threat intelligence
+  offline     Local analysis without API requests
+  live        Real VirusTotal threat intelligence
+
+Options:
+  -h, --help  Display this help menu
+
+Examples:
+  ./analyzer.sh
+  ./analyzer.sh data/auth.log 20 5 mock
+  ./analyzer.sh data/auth.log 10 5 offline
+  ./analyzer.sh data/live-demo.log 10 5 live
+
+Live mode requires VT_API_KEY.
+Only approved public IP addresses are queried.
+Use mock mode with synthetic logs only.
+EOF
+}
+
+# Check for help argument
+if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+    show_help
+    exit 0
+fi
+
 log=${1:-"$BASE/data/auth.log"}
 threshold=${2:-10}
 minutes=${3:-5}
