@@ -119,9 +119,25 @@ trap 'rm -rf -- "$tmp"' EXIT
 # 2. LOG PARSING
 # ==========================================
 
-awk '
+awk -v year="$syslog_year" '
 BEGIN {
     OFS="\t"
+
+    # Map month names to numbers
+    split("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec", months, " ")
+
+    for (m=1; m<=12; m++)
+        month[months[m]]=m
+}
+
+# Convert traditional syslog timestamps to ISO 8601
+year != "" && ($1 in month) &&
+$2 ~ /^[0-9][0-9]?$/ &&
+$3 ~ /^[0-9][0-9]:[0-9][0-9]:[0-9][0-9]$/ {
+
+    stamp=sprintf("%s-%02d-%02dT%sZ", year, month[$1], $2, $3)
+
+    sub(/^[[:space:]]*[^[:space:]]+[[:space:]]+[^[:space:]]+[[:space:]]+[^[:space:]]+/, stamp)
 }
 
 # Validate IPv4 addresses
