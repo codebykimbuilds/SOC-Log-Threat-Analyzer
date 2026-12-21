@@ -24,7 +24,7 @@ show_help() {
 ====================================
 
 Usage:
-  ./analyzer.sh [log] [threshold] [minutes] [mode]
+  ./analyzer.sh [--syslog-year YYYY] [log] [threshold] [minutes] [mode]
 
 Arguments:
   log         Path to SSH log file
@@ -45,12 +45,15 @@ Analysis modes:
 
 Options:
   -h, --help  Display this help menu
+  --syslog-year YYYY  Specify year for traditional syslog timestamps (UTC)
+
 
 Examples:
   ./analyzer.sh
   ./analyzer.sh data/auth.log 20 5 mock
   ./analyzer.sh data/auth.log 10 5 offline
   ./analyzer.sh data/live-demo.log 10 5 live
+  ./analyzer.sh --syslog-year 2026 data/syslog.log 10 5 offline
 
 Live mode requires VT_API_KEY.
 Only approved public IP addresses are queried.
@@ -62,6 +65,21 @@ EOF
 if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
     show_help
     exit 0
+fi
+
+# Optional year for traditional syslog timestamps
+syslog_year=""
+
+if [[ "${1:-}" == "--syslog-year" ]]; then
+
+    # Validate that the year contains four digits
+    if [[ ! "${2:-}" =~ ^[1-9][0-9]{3}$ ]]; then
+        echo "Error: --syslog-year requires a four-digit year (1000-9999)." >&2
+        exit 2
+    fi
+
+    syslog_year=$2
+    shift 2
 fi
 
 log=${1:-"$BASE/data/auth.log"}
@@ -99,9 +117,25 @@ trap 'rm -rf -- "$tmp"' EXIT
 # 2. LOG PARSING
 # ==========================================
 
-awk '
+awk -v year="$syslog_year" '
 BEGIN {
     OFS="\t"
+
+    # Map month names to numbers
+    split("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec", months, " ")
+
+    for (m=1; m<=12; m++)
+        month[months[m]]=m
+}
+
+# Convert traditional syslog timestamps to ISO 8601
+year != "" && ($1 in month) &&
+$2 ~ /^[0-9][0-9]?$/ &&
+$3 ~ /^[0-9][0-9]:[0-9][0-9]:[0-9][0-9]$/ {
+
+    stamp=sprintf("%s-%02d-%02dT%sZ", year, month[$1], $2, $3)
+
+    sub(/^[[:space:]]*[^[:space:]]+[[:space:]]+[^[:space:]]+[[:space:]]+[^[:space:]]+/, stamp)
 }
 
 # Validate IPv4 addresses
