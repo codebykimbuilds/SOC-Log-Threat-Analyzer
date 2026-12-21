@@ -24,7 +24,6 @@ show_help() {
 ====================================
 
 Usage:
-  Usage:
   ./analyzer.sh [--syslog-year YYYY] [log] [threshold] [minutes] [mode]
 
 Arguments:
