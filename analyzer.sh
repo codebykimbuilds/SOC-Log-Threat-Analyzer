@@ -46,7 +46,6 @@ Analysis modes:
 Options:
   -h, --help  Display this help menu
   --syslog-year YYYY  Specify year for traditional syslog timestamps (UTC)
-    ./analyzer.sh --syslog-year 2026 data/syslog.log 10 5 offline
 
 
 Examples:
