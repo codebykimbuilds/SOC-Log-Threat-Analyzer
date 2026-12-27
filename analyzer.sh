@@ -7,6 +7,23 @@
 set -euo pipefail
 
 # ==========================================
+# DEPENDENCY CHECK
+# ==========================================
+
+require_tools() {
+    local tool
+
+    for tool in "$@"; do
+        if ! command -v "$tool" >/dev/null 2>&1; then
+            echo "Error: Missing required command: $tool" >&2
+            exit 127
+        fi
+    done
+}
+
+require_tools dirname
+
+# ==========================================
 # 1. CONFIGURATION
 # ==========================================
 
@@ -63,6 +80,7 @@ EOF
 
 # Check for help argument
 if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+    require_tools cat
     show_help
     exit 0
 fi
@@ -104,6 +122,19 @@ case "$mode" in
     *)
         echo "Use mock, offline or live."
         exit 1
+        ;;
+esac
+
+# Required tools for all analysis modes
+require_tools awk date jq mktemp rm sort wc
+
+# Mode-specific dependencies
+case "$mode" in
+    mock)
+        require_tools mkdir
+        ;;
+    live)
+        require_tools curl grep python3 sleep
         ;;
 esac
 
