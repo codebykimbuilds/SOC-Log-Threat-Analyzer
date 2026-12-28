@@ -60,3 +60,15 @@ cybersecurity and incident response.
 There is still a lot to learn and improve
 which is also what makes this project interesting
 to me.
+
+## Current limitations
+
+At the moment the script focuses on SSH logs
+and IPv4 addresses.
+
+The script is designed to help identify suspicious
+activity. It does not automatically block IP
+addresses or prevent attacks.
+
+The final decision is still up to the person
+investigating the incident.
