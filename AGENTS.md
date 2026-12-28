@@ -48,7 +48,7 @@ When helping me with this project AI should:
 
 ## Things AI should not do
 
-- Read API keys and passwords and also not expose them if the find it
+- Read or expose API keys and passwords
 - Share sensitive log files
 - Remove existing security checks
 - Make live API requests without permission
