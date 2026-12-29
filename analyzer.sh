@@ -142,7 +142,16 @@ window=$((minutes * 60))
 
 # Create temporary workspace
 tmp=$(mktemp -d)
-trap 'rm -rf -- "$tmp"' EXIT
+# Clean up temporary files when the script exits
+cleanup() {
+    rm -rf -- "$tmp"
+
+    if [[ -n "${temp_report:-}" && -f "$temp_report" ]]; then
+        rm -f -- "$temp_report"
+    fi
+}
+
+trap cleanup EXIT
 
 # ==========================================
 # 2. LOG PARSING
@@ -373,6 +382,13 @@ mitre_name() {
 # ==========================================
 # 6. REPORT CONFIGURATION
 # ==========================================
+# Format a value safely for CSV
+
+csv_escape() {
+    local value="$1"
+    value="${value//\"/\"\"}"
+    printf '"%s"' "$value"
+}
 
 echo "===================================="
 echo "     SOC LOG & THREAT ANALYZER"
@@ -386,13 +402,15 @@ printf 'Recognized events: %s\n' \
     "$(wc -l < "$tmp/events.tsv")"
 
 report="$BASE/reports/incidents.csv"
+temp_report="$BASE/reports/.incidents.csv.tmp"
+csv_rows=0
 
 # Save reports only in synthetic test mode
 if [[ "$mode" == mock ]]; then
 
     mkdir -p "$BASE/reports"
 
-    echo "ip,peak_failed,total_failed,success_after_failures,vt_malicious,vt_suspicious,vt_status,score,risk,mitre_ids" > "$report"
+    echo "ip,peak_failed,total_failed,success_after_failures,vt_malicious,vt_suspicious,vt_status,score,risk,mitre_ids" > "$temp_report"
 fi
 
 # ==========================================
@@ -538,13 +556,47 @@ fi
     # Export CSV report
     if [[ "$mode" == mock ]]; then
 
-        printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' \
-            "$ip" "$peak" "$total" "$success" \
-            "$malicious" "$suspicious" "$vt_status" \
-            "$score" "$risk" "$ids" >> "$report"
-    fi
+        {
+        csv_escape "$ip"; printf ','
+        csv_escape "$peak"; printf ','
+        csv_escape "$total"; printf ','
+        csv_escape "$success"; printf ','
+        csv_escape "$malicious"; printf ','
+        csv_escape "$suspicious"; printf ','
+        csv_escape "$vt_status"; printf ','
+        csv_escape "$score"; printf ','
+        csv_escape "$risk"; printf ','
+        csv_escape "$ids"; printf '\n'
+    } >> "$temp_report"
+            
+    ((csv_rows+=1))
+fi
 
 done < "$tmp/candidates.tsv"
+# Kontrollera att den temporära CSV-rapporten finns och inte är tom
+if [[ "$mode" == mock ]]; then
+    if [[ ! -s "$temp_report" ]]; then
+        echo "ERROR: CSV report generation failed!" >&2
+        exit 1
+    fi
+fi
+# Verify that all expected CSV rows were written
+if [[ "$mode" == mock ]]; then
+    expected_rows=$((csv_rows + 1))
+    actual_rows=$(wc -l < "$temp_report")
+
+    if [[ "$actual_rows" -ne "$expected_rows" ]]; then
+        echo "ERROR: CSV report has an unexpected number of rows!" >&2
+        exit 1
+    fi
+fi
+# Ersätt den gamla rapporten först när den nya är färdig
+if [[ "$mode" == mock ]]; then
+    if ! mv -f -- "$temp_report" "$report"; then
+        echo "ERROR: Could not replace the CSV report!" >&2
+        exit 1
+    fi
+fi
 
 # ==========================================
 # 8. COMPLETION
