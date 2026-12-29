@@ -175,6 +175,18 @@ Approved IP addresses are managed through
 Never commit API keys or sensitive credentials
 to the repository.
 
+#### Live Demo Log Validation
+
+The live demo checks whether the selected log file
+exists, is a regular file and has read permissions.
+
+If the default log file `data/live-demo.log` is missing,
+the user can provide an alternative approved log file
+or press Enter to return to the main menu.
+
+Local log files are excluded through `.gitignore`
+to prevent accidental exposure of sensitive information.
+
 ## MITRE ATT&CK Mapping
 
 | Technique ID | Technique |

@@ -45,6 +45,37 @@ run_analysis() {
 }
 
 # ==========================================
+# LIVE DEMO VALIDATION
+# ==========================================
+
+run_live_demo() {
+
+    local log="$BASE/data/live-demo.log"
+
+    while true; do
+
+        if [[ ! -e "$log" ]]; then
+            echo "Error: Log file not found: $log"
+
+        elif [[ ! -f "$log" ]]; then
+            echo "Error: Not a regular file: $log"
+
+        elif [[ ! -r "$log" ]]; then
+            echo "Error: Cannot read log file: $log"
+
+        else
+            run_analysis "$log" 10 5 live
+            return $?
+        fi
+
+        read -rp "Enter another approved log file (Enter to cancel): " log || return 1
+
+        [[ -z "$log" ]] && return 0
+
+    done
+}
+
+# ==========================================
 # 3. CUSTOM ANALYSIS
 # ==========================================
 
@@ -138,7 +169,7 @@ while true; do
             ;;
 
         3)
-            run_analysis "$BASE/data/live-demo.log" 10 5 live
+            run_live_demo
             ;;
 
         4)
